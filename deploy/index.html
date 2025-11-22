@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Memória Viva Zenaide Maringá</title>
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <!-- Babel para JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <!-- Fontes -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #0ea5e9;
+            --primary-dark: #0284c7;
+            --secondary: #10b981;
+            --background: #f0f9ff;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --text-muted: #475569;
+            --error: #ef4444;
+            --radius-lg: 1rem;
+            --radius-md: 0.75rem;
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        #root {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 1rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            font-family: inherit;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 1.125rem;
+            transition: all 0.2s;
+            width: 100%;
+            gap: 0.5rem;
+            color: white;
+            margin-bottom: 4px;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            margin-bottom: 0;
+            box-shadow: none !important;
+        }
+
+        .title {
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: var(--primary-dark);
+        }
+
+        .subtitle {
+            font-size: 1.25rem;
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        /* Icons replacements (SVG) */
+        .icon {
+            width: 32px;
+            height: 32px;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICONS ---
+        const Icons = {
+            Brain: () => <svg className="icon" viewBox="0 0 24 24"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z" /><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z" /></svg>,
+            Image: () => <svg className="icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>,
+            Grid3X3: () => <svg className="icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M3 15h18" /><path d="M9 3v18" /><path d="M15 3v18" /></svg>,
+            LayoutGrid: () => <svg className="icon" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>,
+            ArrowLeft: () => <svg className="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>,
+            RotateCcw: () => <svg className="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>,
+            CheckCircle: () => <svg className="icon" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><path d="m9 11 3 3L22 4" /></svg>,
+            XCircle: () => <svg className="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>
+        };
+
+        // --- GAME DATA ---
+        const WORDS = [
+            { id: 1, word: 'AMOR', hint: 'Sentimento de afeto' },
+            { id: 2, word: 'CASA', hint: 'Lugar onde moramos' },
+            { id: 3, word: 'NETO', hint: 'Filho do filho' },
+            { id: 4, word: 'BOLO', hint: 'Doce de aniversário' },
+            { id: 5, word: 'SOL', hint: 'Estrela que ilumina o dia' },
+            { id: 6, word: 'FLOR', hint: 'Planta colorida e cheirosa' },
+            { id: 7, word: 'GATO', hint: 'Animal que faz miau' },
+            { id: 8, word: 'MESA', hint: 'Móvel para refeições' }
+        ];
+
+        const PHOTOS = [
+            { id: 1, imageUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=400&fit=crop', correctName: 'Ana (Neta)', options: ['Ana (Neta)', 'Maria (Filha)', 'Julia (Sobrinha)'] },
+            { id: 2, imageUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=400&fit=crop', correctName: 'Pedro (Neto)', options: ['João (Filho)', 'Pedro (Neto)', 'Carlos (Irmão)'] },
+            { id: 3, imageUrl: 'https://images.unsplash.com/photo-1552058544-f2b08422138a?w=400&h=400&fit=crop', correctName: 'Roberto (Irmão)', options: ['Roberto (Irmão)', 'Paulo (Primo)', 'Fernando (Amigo)'] }
+        ];
+
+        const PLACES = [
+            { id: 1, name: 'Praia', img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=200&h=200&fit=crop' },
+            { id: 2, name: 'Montanha', img: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=200&h=200&fit=crop' },
+            { id: 3, name: 'Jardim', img: 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=200&h=200&fit=crop' },
+            { id: 4, name: 'Cidade', img: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=200&h=200&fit=crop' }
+        ];
+
+        // --- COMPONENTS ---
+
+        function Menu({ onNavigate }) {
+            return (
+                <div className="container">
+                    <header style={{ marginBottom: '2rem', textAlign: 'center' }}>
+                        <h1 className="title" style={{ marginBottom: '0.5rem' }}>Memória Viva Zenaide Maringá</h1>
+                        <p className="subtitle">Escolha uma atividade para começar</p>
+                    </header>
+                    <nav style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                        <button className="btn" onClick={() => onNavigate('word-scramble')} style={{ backgroundColor: '#3b82f6', boxShadow: '0 4px 0 #2563eb' }}>
+                            <Icons.Brain /> Organize o Nome
+                        </button>
+                        <button className="btn" onClick={() => onNavigate('photo-recall')} style={{ backgroundColor: '#10b981', boxShadow: '0 4px 0 #059669' }}>
+                            <Icons.Image /> Quem é Quem?
+                        </button>
+                        <button className="btn" onClick={() => onNavigate('tic-tac-toe')} style={{ backgroundColor: '#f59e0b', boxShadow: '0 4px 0 #d97706' }}>
+                            <Icons.Grid3X3 /> Jogo da Velha
+                        </button>
+                        <button className="btn" onClick={() => onNavigate('memory-game')} style={{ backgroundColor: '#8b5cf6', boxShadow: '0 4px 0 #7c3aed' }}>
+                            <Icons.LayoutGrid /> Memória de Lugares
+                        </button>
+                    </nav>
+                </div>
+            );
+        }
+
+        function WordScramble({ onNavigate }) {
+            const [currentLevel, setCurrentLevel] = useState(0);
+            const [scrambledLetters, setScrambledLetters] = useState([]);
+            const [selectedLetters, setSelectedLetters] = useState([]);
+            const [isCorrect, setIsCorrect] = useState(false);
+
+            const currentWordObj = WORDS[currentLevel % WORDS.length];
+
+            useEffect(() => {
+                const letters = currentWordObj.word.split('').map((char, index) => ({ id: `${char}-${index}`, char }));
+                setScrambledLetters([...letters].sort(() => Math.random() - 0.5));
+                setSelectedLetters([]);
+                setIsCorrect(false);
+            }, [currentLevel]);
+
+            const handleLetterClick = (letter) => {
+                if (isCorrect) return;
+                setScrambledLetters(prev => prev.filter(l => l.id !== letter.id));
+                setSelectedLetters(prev => {
+                    const newSelected = [...prev, letter];
+                    if (newSelected.map(l => l.char).join('') === currentWordObj.word) {
+                        setIsCorrect(true);
+                        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                    }
+                    return newSelected;
+                });
+            };
+
+            const handleSelectedClick = (letter) => {
+                if (isCorrect) return;
+                setSelectedLetters(prev => prev.filter(l => l.id !== letter.id));
+                setScrambledLetters(prev => [...prev, letter]);
+            };
+
+            return (
+                <div className="container">
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem' }}>
+                        <button onClick={() => onNavigate('menu')} style={{ background: 'none', padding: '0.5rem', color: 'var(--text-muted)' }}><Icons.ArrowLeft /></button>
+                        <h2 className="title" style={{ marginBottom: 0, flex: 1 }}>Organize o Nome</h2>
+                        <div style={{ width: 32 }} />
+                    </div>
+                    <div className="card" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
+                        <div style={{ textAlign: 'center' }}>
+                            <p className="subtitle" style={{ marginBottom: '0.5rem' }}>Dica:</p>
+                            <p style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--primary-dark)' }}>{currentWordObj.hint}</p>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.5rem', minHeight: '80px', background: '#f1f5f9', padding: '1rem', borderRadius: '1rem', width: '100%', justifyContent: 'center' }}>
+                            {selectedLetters.map(l => (
+                                <button key={l.id} onClick={() => handleSelectedClick(l)} style={{ width: '50px', height: '60px', fontSize: '2rem', fontWeight: 'bold', background: 'white', border: '2px solid var(--primary)', borderRadius: '0.5rem' }}>{l.char}</button>
+                            ))}
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'center', opacity: isCorrect ? 0.5 : 1 }}>
+                            {scrambledLetters.map(l => (
+                                <button key={l.id} onClick={() => handleLetterClick(l)} style={{ width: '60px', height: '70px', fontSize: '2rem', fontWeight: 'bold', background: 'var(--primary)', color: 'white', borderRadius: '0.75rem', boxShadow: '0 4px 0 var(--primary-dark)' }}>{l.char}</button>
+                            ))}
+                        </div>
+                        {isCorrect && <button className="btn" onClick={() => setCurrentLevel(p => p + 1)} style={{ backgroundColor: 'var(--secondary)', marginTop: 'auto' }}>Próxima Palavra</button>}
+                    </div>
+                </div>
+            );
+        }
+
+        function PhotoRecall({ onNavigate }) {
+            const [mode, setMode] = useState('play');
+            const [photos, setPhotos] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [selectedOption, setSelectedOption] = useState(null);
+            const [isCorrect, setIsCorrect] = useState(null);
+            const [options, setOptions] = useState([]);
+            const [newPhoto, setNewPhoto] = useState(null);
+            const [newName, setNewName] = useState('');
+            const [newRelation, setNewRelation] = useState('');
+
+            const DEFAULT_PHOTOS = [
+                { id: 'def-1', imageUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=400&fit=crop', name: 'Ana', relation: 'Neta' },
+                { id: 'def-2', imageUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=400&fit=crop', name: 'Pedro', relation: 'Neto' },
+                { id: 'def-3', imageUrl: 'https://images.unsplash.com/photo-1552058544-f2b08422138a?w=400&h=400&fit=crop', name: 'Roberto', relation: 'Irmão' }
+            ];
+
+            useEffect(() => {
+                const saved = localStorage.getItem('memoria-viva-photos');
+                setPhotos(saved ? JSON.parse(saved) : DEFAULT_PHOTOS);
+            }, []);
+
+            const savePhotos = (updated) => {
+                setPhotos(updated);
+                localStorage.setItem('memoria-viva-photos', JSON.stringify(updated));
+            };
+
+            useEffect(() => {
+                if (photos.length === 0) return;
+                const current = photos[currentIndex % photos.length];
+                const correctName = `${current.name} (${current.relation})`;
+                const otherPhotos = photos.filter(p => p.id !== current.id);
+                const distractors = otherPhotos.sort(() => Math.random() - 0.5).slice(0, 2).map(p => `${p.name} (${p.relation})`);
+                while (distractors.length < 2) {
+                    const generic = ['Maria (Amiga)', 'João (Primo)', 'Carlos (Vizinho)', 'Julia (Filha)'];
+                    const rnd = generic[Math.floor(Math.random() * generic.length)];
+                    if (!distractors.includes(rnd) && rnd !== correctName) distractors.push(rnd);
+                }
+                setOptions([correctName, ...distractors].sort(() => Math.random() - 0.5));
+                setSelectedOption(null);
+                setIsCorrect(null);
+            }, [currentIndex, photos]);
+
+            const handleOptionClick = (option) => {
+                if (isCorrect === true) return;
+                const current = photos[currentIndex % photos.length];
+                const correctName = `${current.name} (${current.relation})`;
+                setSelectedOption(option);
+                if (option === correctName) {
+                    setIsCorrect(true);
+                    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                } else setIsCorrect(false);
+            };
+
+            const handleFileUpload = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => setNewPhoto(reader.result);
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const handleAddPhoto = () => {
+                if (!newPhoto || !newName || !newRelation) return;
+                const updated = [...photos, { id: Date.now().toString(), imageUrl: newPhoto, name: newName, relation: newRelation }];
+                savePhotos(updated);
+                setNewPhoto(null); setNewName(''); setNewRelation(''); setMode('play');
+            };
+
+            const handleDelete = (id) => {
+                if (confirm('Remover foto?')) {
+                    const updated = photos.filter(p => p.id !== id);
+                    savePhotos(updated.length ? updated : DEFAULT_PHOTOS);
+                }
+            };
+
+            if (mode === 'manage') {
+                return (
+                    <div className="container">
+                        <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem' }}>
+                            <button onClick={() => setMode('play')} style={{ background: 'none', padding: '0.5rem', color: 'var(--text-muted)' }}><Icons.ArrowLeft /></button>
+                            <h2 className="title" style={{ marginBottom: 0, flex: 1 }}>Gerenciar Fotos</h2>
+                            <div style={{ width: 32 }} />
+                        </div>
+                        <div className="card" style={{ marginBottom: '1rem' }}>
+                            <h3 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '1rem' }}>Adicionar Nova Foto</h3>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                <div onClick={() => document.getElementById('upload').click()} style={{ border: '2px dashed #cbd5e1', borderRadius: '0.5rem', padding: '1rem', textAlign: 'center', cursor: 'pointer', background: newPhoto ? `url(${newPhoto}) center/cover` : '#f8fafc', height: '200px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                    {!newPhoto && <span style={{ color: 'var(--text-muted)' }}>Toque para escolher foto</span>}
+                                    <input id="upload" type="file" accept="image/*" onChange={handleFileUpload} style={{ display: 'none' }} />
+                                </div>
+                                <input type="text" placeholder="Nome (ex: João)" value={newName} onChange={e => setNewName(e.target.value)} style={{ padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1' }} />
+                                <input type="text" placeholder="Parentesco (ex: Neto)" value={newRelation} onChange={e => setNewRelation(e.target.value)} style={{ padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1' }} />
+                                <button className="btn" onClick={handleAddPhoto} disabled={!newPhoto || !newName || !newRelation} style={{ backgroundColor: 'var(--primary)', opacity: (!newPhoto || !newName || !newRelation) ? 0.5 : 1 }}>Salvar Familiar</button>
+                            </div>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                            <h3 style={{ fontSize: '1.25rem', fontWeight: 600 }}>Fotos Salvas</h3>
+                            {photos.map(p => (
+                                <div key={p.id} className="card" style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                                    <img src={p.imageUrl} style={{ width: '60px', height: '60px', borderRadius: '50%', objectFit: 'cover' }} />
+                                    <div style={{ flex: 1 }}><p style={{ fontWeight: 'bold' }}>{p.name}</p><p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{p.relation}</p></div>
+                                    <button onClick={() => handleDelete(p.id)} style={{ color: 'var(--error)', background: 'none' }}>Excluir</button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+
+            if (photos.length === 0) return null;
+            const current = photos[currentIndex % photos.length];
+            const correctName = `${current.name} (${current.relation})`;
+
+            return (
+                <div className="container">
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem' }}>
+                        <button onClick={() => onNavigate('menu')} style={{ background: 'none', padding: '0.5rem', color: 'var(--text-muted)' }}><Icons.ArrowLeft /></button>
+                        <h2 className="title" style={{ marginBottom: 0, flex: 1 }}>Quem é Quem?</h2>
+                        <button onClick={() => setMode('manage')} style={{ background: 'none', padding: '0.5rem', color: 'var(--primary)' }}><span style={{ fontSize: '2rem' }}>+</span></button>
+                    </div>
+                    <div className="card" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
+                        <div style={{ width: '250px', height: '250px', borderRadius: '1rem', overflow: 'hidden', border: '4px solid white', boxShadow: 'var(--shadow-md)' }}>
+                            <img src={current.imageUrl} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
+                            {options.map((option, idx) => {
+                                let bg = 'white', border = 'var(--primary)', text = 'var(--text)';
+                                if (selectedOption === option) {
+                                    if (option === correctName) { bg = '#dcfce7'; border = 'var(--secondary)'; text = '#166534'; }
+                                    else { bg = '#fee2e2'; border = 'var(--error)'; text = '#991b1b'; }
+                                }
+                                return (
+                                    <button key={idx} onClick={() => handleOptionClick(option)} style={{ padding: '1.25rem', fontSize: '1.25rem', fontWeight: 600, backgroundColor: bg, border: `2px solid ${border}`, borderRadius: '0.75rem', color: text, width: '100%' }}>
+                                        {option}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {isCorrect && <button className="btn" onClick={() => setCurrentIndex(p => p + 1)} style={{ backgroundColor: 'var(--secondary)', marginTop: 'auto' }}>Próxima Foto</button>}
+                    </div>
+                </div>
+            );
+        }
+
+        function TicTacToe({ onNavigate }) {
+            const [board, setBoard] = useState(Array(9).fill(null));
+            const [isXNext, setIsXNext] = useState(true);
+            const [winner, setWinner] = useState(null);
+
+            const checkWinner = (squares) => {
+                const lines = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+                for (let i = 0; i < lines.length; i++) {
+                    const [a, b, c] = lines[i];
+                    if (squares[a] && squares[a] === squares[b] && squares[a] === squares[c]) return squares[a];
+                }
+                return null;
+            };
+
+            const handleClick = (i) => {
+                if (board[i] || winner) return;
+                const newBoard = [...board];
+                newBoard[i] = isXNext ? 'X' : 'O';
+                setBoard(newBoard);
+                const w = checkWinner(newBoard);
+                if (w) { setWinner(w); confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } }); }
+                else if (!newBoard.includes(null)) setWinner('draw');
+                else setIsXNext(!isXNext);
+            };
+
+            useEffect(() => {
+                if (!isXNext && !winner) {
+                    const timer = setTimeout(() => {
+                        const empty = board.map((v, i) => v === null ? i : null).filter(v => v !== null);
+                        if (empty.length) handleClick(empty[Math.floor(Math.random() * empty.length)]);
+                    }, 500);
+                    return () => clearTimeout(timer);
+                }
+            }, [isXNext, winner, board]);
+
+            return (
+                <div className="container">
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem' }}>
+                        <button onClick={() => onNavigate('menu')} style={{ background: 'none', padding: '0.5rem', color: 'var(--text-muted)' }}><Icons.ArrowLeft /></button>
+                        <h2 className="title" style={{ marginBottom: 0, flex: 1 }}>Jogo da Velha</h2>
+                        <button onClick={() => { setBoard(Array(9).fill(null)); setIsXNext(true); setWinner(null); }} style={{ background: 'none', padding: '0.5rem', color: 'var(--primary)' }}><Icons.RotateCcw /></button>
+                    </div>
+                    <div className="card" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', width: '100%', maxWidth: '400px' }}>
+                            {board.map((val, i) => (
+                                <button key={i} onClick={() => handleClick(i)} style={{ aspectRatio: '1/1', background: 'white', border: '2px solid #e2e8f0', borderRadius: '1rem', fontSize: '4rem', fontWeight: 'bold', color: val === 'X' ? 'var(--primary)' : 'var(--secondary)', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}>{val}</button>
+                            ))}
+                        </div>
+                        <div style={{ textAlign: 'center', height: '3rem' }}>
+                            {winner ? <p style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--primary-dark)' }}>{winner === 'draw' ? 'Empate!' : `Vencedor: ${winner}`}</p> : <p style={{ fontSize: '1.25rem', color: 'var(--text-muted)' }}>Vez de: <b>{isXNext ? 'X' : 'O'}</b></p>}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function MemoryGame({ onNavigate }) {
+            const [cards, setCards] = useState([]);
+            const [flipped, setFlipped] = useState([]);
+            const [solved, setSolved] = useState([]);
+            const [disabled, setDisabled] = useState(false);
+
+            useEffect(() => {
+                setCards([...PLACES, ...PLACES].sort(() => Math.random() - 0.5).map((item, index) => ({ ...item, uniqueId: index })));
+            }, []);
+
+            const handleClick = (id) => {
+                if (disabled || flipped.includes(id) || solved.includes(cards.find(c => c.uniqueId === id).id)) return;
+                if (flipped.length === 0) { setFlipped([id]); return; }
+                if (flipped.length === 1) {
+                    setDisabled(true);
+                    setFlipped([flipped[0], id]);
+                    if (cards.find(c => c.uniqueId === flipped[0]).id === cards.find(c => c.uniqueId === id).id) {
+                        setSolved(p => [...p, cards.find(c => c.uniqueId === id).id]);
+                        setFlipped([]);
+                        setDisabled(false);
+                        if (solved.length + 1 === PLACES.length) confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                    } else {
+                        setTimeout(() => { setFlipped([]); setDisabled(false); }, 1000);
+                    }
+                }
+            };
+
+            return (
+                <div className="container">
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem' }}>
+                        <button onClick={() => onNavigate('menu')} style={{ background: 'none', padding: '0.5rem', color: 'var(--text-muted)' }}><Icons.ArrowLeft /></button>
+                        <h2 className="title" style={{ marginBottom: 0, flex: 1 }}>Memória</h2>
+                        <button onClick={() => window.location.reload()} style={{ background: 'none', padding: '0.5rem', color: 'var(--primary)' }}><Icons.RotateCcw /></button>
+                    </div>
+                    <div className="card" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem', width: '100%', maxWidth: '400px' }}>
+                            {cards.map(card => {
+                                const isF = flipped.includes(card.uniqueId) || solved.includes(card.id);
+                                return (
+                                    <button key={card.uniqueId} onClick={() => handleClick(card.uniqueId)} style={{ aspectRatio: '1/1', background: isF ? 'white' : 'var(--primary)', border: isF ? '4px solid var(--secondary)' : 'none', borderRadius: '1rem', overflow: 'hidden', transition: 'all 0.3s', transform: isF ? 'rotateY(180deg)' : 'rotateY(0)' }}>
+                                        {isF ? <img src={card.img} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'rotateY(180deg)' }} /> : <span style={{ fontSize: '2rem', color: 'white', fontWeight: 'bold' }}>?</span>}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function App() {
+            const [screen, setScreen] = useState('menu');
+            return (
+                <main>
+                    {screen === 'menu' && <Menu onNavigate={setScreen} />}
+                    {screen === 'word-scramble' && <WordScramble onNavigate={setScreen} />}
+                    {screen === 'photo-recall' && <PhotoRecall onNavigate={setScreen} />}
+                    {screen === 'tic-tac-toe' && <TicTacToe onNavigate={setScreen} />}
+                    {screen === 'memory-game' && <MemoryGame onNavigate={setScreen} />}
+                </main>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
